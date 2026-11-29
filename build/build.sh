@@ -28,7 +28,15 @@ WITH_ABI="--with-abi=m64"
 ORIG_VERSION="${VERSION}"
 VERSION=${VERSION#"assertions-"}
 
-if echo "${VERSION}" | grep 'embed-trunk'; then
+if [[ "${VERSION}" == main-event-trunk ]]; then
+    VERSION=main-event-trunk-$(date +%Y%m%d)
+    URL=https://github.com/chardan/gcc-main-event.git
+    BRANCH=the-main-event
+    MAJOR=16
+    MAJOR_MINOR=16.2
+    LANGUAGES=c,c++
+    MULTILIB_ENABLED="--disable-multilib"
+elif echo "${VERSION}" | grep 'embed-trunk'; then
     VERSION=embed-trunk-$(date +%Y%m%d)
     URL=https://github.com/ThePhD/gcc.git
     BRANCH=feature/embed
