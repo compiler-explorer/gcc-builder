@@ -210,6 +210,13 @@ elif echo "${VERSION}" | grep 'dascandy-p3267-trunk'; then
     MAJOR=17
     MAJOR_MINOR=17-trunk
     LANGUAGES=c,c++
+elif echo "${VERSION}" | grep 'diagnostic-annotations-trunk'; then
+    VERSION=diagnostic-annotations-trunk-$(date +%Y%m%d)
+    URL=https://github.com/mpusz/gcc.git
+    BRANCH=feature/diagnostic-annotations
+    MAJOR=17
+    MAJOR_MINOR=17-trunk
+    LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'trunk'; then
     URL=git://gcc.gnu.org/git/gcc.git
     BRANCH=master
