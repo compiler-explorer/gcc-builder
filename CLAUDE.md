@@ -198,7 +198,7 @@ Always use `--transform "s,^./,./${FULLNAME}/,"` to ensure archive contents are 
 While builds now primarily output to directories, S3 upload support remains:
 ```bash
 if [[ -n "${S3OUTPUT}" ]]; then
-    aws s3 cp --storage-class REDUCED_REDUNDANCY "${OUTPUT}" "${S3OUTPUT}"
+    aws s3 cp "${OUTPUT}" "${S3OUTPUT}"
 fi
 ```
 
