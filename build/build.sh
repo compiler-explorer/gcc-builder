@@ -321,6 +321,9 @@ git clone -q --depth 1 --single-branch -b "${BRANCH}" "${URL}" "gcc-${VERSION}"
 echo "Downloading prerequisites"
 pushd "gcc-${VERSION}"
 if [[ -f ./contrib/download_prerequisites ]]; then
+    # GCC 6 and older fetch the prerequisites over FTP, which networks often
+    # block; the same files are served over HTTPS.
+    sed -i 's|ftp://gcc.gnu.org/|https://gcc.gnu.org/|g' ./contrib/download_prerequisites
     ./contrib/download_prerequisites
 else
     # Older GCCs lacked it, so this is one stolen from GCC 4.6.1
