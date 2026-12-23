@@ -32,102 +32,74 @@ if [[ "${VERSION}" == main-event-trunk ]]; then
     VERSION=main-event-trunk-$(date +%Y%m%d)
     URL=https://github.com/chardan/gcc-main-event.git
     BRANCH=the-main-event
-    MAJOR=16
-    MAJOR_MINOR=16.2
     LANGUAGES=c,c++
     MULTILIB_ENABLED="--disable-multilib"
 elif echo "${VERSION}" | grep 'embed-trunk'; then
     VERSION=embed-trunk-$(date +%Y%m%d)
     URL=https://github.com/ThePhD/gcc.git
     BRANCH=feature/embed
-    MAJOR=10
-    MAJOR_MINOR=10-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'thephd.dev'; then
     VERSION=thephd.dev-$(date +%Y%m%d)
     URL=https://github.com/ThePhD/gcc.git
     BRANCH=thephd.dev
-    MAJOR=16
-    MAJOR_MINOR=16-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'lock3-contracts-trunk'; then
     VERSION=lock3-contracts-trunk-$(date +%Y%m%d)
     URL=https://github.com/lock3/gcc.git
     BRANCH=contracts
-    MAJOR=10
-    MAJOR_MINOR=10-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'lock3-contract-labels-trunk'; then
     VERSION=lock3-contract-labels-trunk-$(date +%Y%m%d)
     URL=https://github.com/lock3/gcc.git
     BRANCH=contract-labels
-    MAJOR=10
-    MAJOR_MINOR=10-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'contracts-nonattr'; then
     VERSION=contracts-nonattr-trunk-$(date +%Y%m%d)
     URL=https://github.com/villevoutilainen/gcc.git
     BRANCH=contracts-nonattr
-    MAJOR=13
-    MAJOR_MINOR=13-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'lambda-p2034'; then
     VERSION=lambda-p2034-trunk-$(date +%Y%m%d)
     URL=https://github.com/villevoutilainen/gcc.git
     BRANCH=lambda-p2034
-    MAJOR=15
-    MAJOR_MINOR=15-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'contracts-p4324'; then
     VERSION=contracts-p4324-trunk-$(date +%Y%m%d)
     URL=https://github.com/villevoutilainen/gcc.git
     BRANCH=p4324
-    MAJOR=17
-    MAJOR_MINOR=17-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'p1144-trunk'; then
     VERSION=p1144-trunk-$(date +%Y%m%d)
     URL=https://github.com/Quuxplusone/gcc.git
     BRANCH=trivially-relocatable
-    MAJOR=13
-    MAJOR_MINOR=13-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'cxx-modules-trunk'; then
     VERSION=cxx-modules-trunk-$(date +%Y%m%d)
     URL=git://gcc.gnu.org/git/gcc.git
     BRANCH=devel/c++-modules
-    MAJOR=10
-    MAJOR_MINOR=10-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'cxx-coroutines-trunk'; then
     VERSION=cxx-coroutines-trunk-$(date +%Y%m%d)
     URL=https://github.com/iains/gcc-cxx-coroutines
     BRANCH=c++-coroutines
-    MAJOR=15
-    MAJOR_MINOR=15-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'static-analysis-trunk'; then
     VERSION=static-analysis-trunk-$(date +%Y%m%d)
     URL=git://gcc.gnu.org/git/gcc.git
     BRANCH=devel/analyzer
-    MAJOR=10
-    MAJOR_MINOR=10-trunk
     LANGUAGES=c,c++
     PLUGINS=analyzer
 elif echo "${VERSION}" | grep 'algol68-master'; then
     VERSION=ga68-master-$(date +%Y%m%d)
     URL=https://forge.sourceware.org/jemarch/a68-gcc.git
     BRANCH=a68
-    MAJOR=15
-    MAJOR_MINOR=15-trunk
     # Only algol68, this is intentional.
     LANGUAGES=algol68
 elif echo "${VERSION}" | grep 'gccrs-master'; then
     VERSION=gccrs-master-$(date +%Y%m%d)
     URL=https://github.com/Rust-GCC/gccrs.git
     BRANCH=master
-    MAJOR=13
-    MAJOR_MINOR=13-trunk
     # Only rust, this is intentional.
     LANGUAGES=rust
     # This is needed because we are using some unstable features only available from
@@ -137,91 +109,65 @@ elif echo "${VERSION}" | grep 'contracts-base-trunk'; then
     VERSION=contracts-base-trunk-$(date +%Y%m%d)
     URL=https://github.com/iains/gcc-git.git
     BRANCH="C++26-contracts-base"
-    MAJOR=16
-    MAJOR_MINOR=16-trunk
     LANGUAGES=c++
 elif echo "${VERSION}" | grep 'contracts-GNUext-trunk'; then
     VERSION=contracts-GNUext-trunk-$(date +%Y%m%d)
     URL=https://github.com/iains/gcc-git.git
     BRANCH="C++26-contracts-GNU-extensions"
-    MAJOR=16
-    MAJOR_MINOR=16-trunk
     LANGUAGES=c++
 elif echo "${VERSION}" | grep 'trivial-relocation-trunk'; then
     VERSION=trivial-relocation-trunk-$(date +%Y%m%d)
     URL=https://github.com/iains/gcc-git.git
     BRANCH="C++2z-trivial-relocation"
-    MAJOR=16
-    MAJOR_MINOR=16-trunk
     LANGUAGES=c++
 elif echo "${VERSION}" | grep 'notadragon-contracts-p3850'; then
     VERSION=notadragon-contracts-p3850-$(date +%Y%m%d)
     URL=https://github.com/notadragon/gnu_gcc.git
     BRANCH=contracts-p3850
-    MAJOR=16
-    MAJOR_MINOR=16-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'thomas-healy-trunk'; then
     VERSION=thomas-healy-trunk-$(date +%Y%m%d)
     URL=https://github.com/healytpk/gcc-thomas-healy.git
     BRANCH=trunk
-    MAJOR=16
-    MAJOR_MINOR=16-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'ilazaric-enclosing_cast'; then
     VERSION=ilazaric-enclosing_cast-$(date +%Y%m%d)
     URL=https://github.com/ilazaric/gcc.git
     BRANCH=enclosing_cast
-    MAJOR=17
-    MAJOR_MINOR=17-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'expr-reflect-trunk'; then
     VERSION=expr-reflect-trunk-$(date +%Y%m%d)
     URL=https://github.com/CppReflectionAD/gcc.git
     BRANCH=p4395
-    MAJOR=17
-    MAJOR_MINOR=17-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'p0917-trunk'; then
     VERSION=p0917-trunk-$(date +%Y%m%d)
     URL=https://github.com/mattkretz/gcc.git
     BRANCH=P0917_overloadable_conditional_operator
-    MAJOR=17
-    MAJOR_MINOR=17-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'p4307-p4345-trunk'; then
     VERSION=p4307-p4345-trunk-$(date +%Y%m%d)
     URL=https://github.com/steve-downey/gcc.git
     BRANCH=backticks-and-uniops
-    MAJOR=17
-    MAJOR_MINOR=17-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'dascandy-subsets-trunk'; then
     VERSION=dascandy-subsets-trunk-$(date +%Y%m%d)
     URL=https://github.com/dascandy/gcc.git
     BRANCH=subsets-restructured
-    MAJOR=17
-    MAJOR_MINOR=17-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'dascandy-p3267-trunk'; then
     VERSION=dascandy-p3267-trunk-$(date +%Y%m%d)
     URL=https://github.com/dascandy/gcc.git
     BRANCH=contracts-postcheck-entry
-    MAJOR=17
-    MAJOR_MINOR=17-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'diagnostic-annotations-trunk'; then
     VERSION=diagnostic-annotations-trunk-$(date +%Y%m%d)
     URL=https://github.com/mpusz/gcc.git
     BRANCH=feature/diagnostic-annotations
-    MAJOR=17
-    MAJOR_MINOR=17-trunk
     LANGUAGES=c,c++
 elif echo "${VERSION}" | grep 'trunk'; then
     URL=git://gcc.gnu.org/git/gcc.git
     BRANCH=master
-    MAJOR=16
-    MAJOR_MINOR=16-trunk
     LANGUAGES="${LANGUAGES},go,d,rust,m2,cobol,algol68"
     VERSION=trunk-$(date +%Y%m%d)
 elif echo "${VERSION}" | grep 'renovated'; then
@@ -377,6 +323,7 @@ if [[ -n "${PLUGINS}" ]]; then
     CONFIG+=" --enable-plugins=${PLUGINS}"
 fi
 
+# Only release and renovated builds set MAJOR and MAJOR_MINOR
 applyPatchesAndConfig "gcc${MAJOR}"
 applyPatchesAndConfig "gcc${MAJOR_MINOR}"
 applyPatchesAndConfig "gcc${PATCH_VERSION:-$VERSION}"
