@@ -42,13 +42,13 @@ All build scripts follow this pattern:
 - **An S3 URL** (`s3://...`): Creates local temp file and uploads to S3
 - **Omitted**: Defaults to `${ROOT}/gcc-{VERSION}.tar.xz`
 
-**Directory detection is critical**: The scripts check `[[ -d "${2}" ]]` to determine if OUTPUTPATH is a directory. Without this check, passing `/build` would fail with "Cannot open: Is a directory".
+`setOutput` in `build/common.sh` works this out. It must check whether OUTPUTPATH is a directory: without that, passing `/build` would fail with "Cannot open: Is a directory".
 
 ### Build Output
 
 Successful builds emit:
 ```
-ce-build-revision:gcc-{GCC_SHA}-binutils-{BINUTILS_SHA}
+ce-build-revision:gcc-{GCC_SHA}-binutils-{BINUTILS_VERSION}
 ce-build-output:/path/to/output.tar.xz
 ce-build-status:OK
 ```
@@ -62,8 +62,10 @@ ce-build-status:SKIPPED
 
 ### Build Scripts
 
+**build/common.sh** - Sourced by the scripts below: works out where the output goes, applies patches and config, and archives the result
+
 **build/build.sh** - Main build script
-- Handles 200+ VERSION patterns (trunk, experimental branches, release versions)
+- One `case` entry for each experimental branch, by its exact name; anything else is a release version
 - Supports special version prefixes: `assertions-`, `embed-trunk`, `lock3-contracts-trunk`, etc.
 - Downloads GCC source from git (various repos/branches based on VERSION)
 - Downloads prerequisites (GMP, MPFR, MPC, ISL) via `contrib/download_prerequisites`
@@ -113,9 +115,9 @@ The `applyPatchesAndConfig()` function applies version-specific customizations:
 
 **Application order**:
 ```bash
-applyPatchesAndConfig "gcc${MAJOR}"           # e.g., gcc4
-applyPatchesAndConfig "gcc${MAJOR_MINOR}"     # e.g., gcc4.7
-applyPatchesAndConfig "gcc${PATCH_VERSION:-$VERSION}"  # e.g., gcc4.7.4
+applyPatchesAndConfig "gcc${MAJOR}" "${FULLNAME}"        # e.g., gcc4
+applyPatchesAndConfig "gcc${MAJOR_MINOR}" "${FULLNAME}"  # e.g., gcc4.7
+applyPatchesAndConfig "gcc${VERSION}" "${FULLNAME}"      # e.g., gcc4.7.4
 ```
 
 ### Docker Environment
@@ -168,10 +170,9 @@ The build system recognizes many special VERSION patterns:
 
 ### Revision Tracking
 
-Builds track GCC and binutils git SHA:
+Builds track the GCC git SHA and the binutils version:
 ```bash
 GCC_REVISION=$(git ls-remote --heads ${URL} "refs/heads/${BRANCH}" | cut -f 1)
-BINUTILS_REVISION=$(git ls-remote --heads ${BINUTILS_GITURL} refs/heads/master | cut -f 1)
 REVISION="gcc-${GCC_REVISION}-binutils-${BINUTILS_REVISION}"
 ```
 
@@ -184,8 +185,8 @@ If `REVISION == LAST_REVISION`, build is skipped (outputs `SKIPPED` status).
 All build scripts must:
 1. Accept VERSION as `$1`
 2. Accept optional OUTPUTPATH as `$2`
-3. Detect if `$2` is a directory using `[[ -d "${2}" ]]`
-4. Create `FULLNAME` variable for archive naming
+3. Create `FULLNAME` variable for archive naming
+4. Call `setOutput "$2"` before building, and `packageOutput` at the end
 5. Use proper quoting: `"${OUTPUT}"`, `"${STAGING_DIR}"`, `"$2"`
 6. Emit status output: `ce-build-revision:`, `ce-build-output:`, `ce-build-status:`
 
