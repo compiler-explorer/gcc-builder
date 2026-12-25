@@ -65,8 +65,10 @@ ce-build-status:SKIPPED
 **build/common.sh** - Sourced by the scripts below: works out where the output goes, applies patches and config, and archives the result
 
 **build/build.sh** - Main build script
-- One `case` entry for each experimental branch, by its exact name; anything else is a release version
-- Supports special version prefixes: `assertions-`, `embed-trunk`, `lock3-contracts-trunk`, etc.
+- One `case` entry for each experimental branch, by its exact name
+- `renovated-{major}.{minor}` builds one of Jonathan Wakely's `renovated/gcc-*` branches (old releases that build with a recent compiler)
+- Anything else is a release version
+- An `assertions-` prefix on any of these turns on GCC's internal checks
 - Downloads GCC source from git (various repos/branches based on VERSION)
 - Downloads prerequisites (GMP, MPFR, MPC, ISL) via `contrib/download_prerequisites`
 - Optionally builds binutils from source (configurable per version)
