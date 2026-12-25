@@ -2,6 +2,9 @@
 
 set -ex
 
+# shellcheck source=build/common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
 # The Rust frontend needs cargo now (until it can build its rust deps, at some
 # point, someday, eventually). Only gcc 14+ has it, so skip when cargo is
 # absent (e.g. the old-glibc image used for pre-14 builds) rather than failing.
@@ -14,7 +17,6 @@ ROOT=$(pwd)
 VERSION=$1
 LANGUAGES=c,c++,fortran,ada,objc,obj-c++
 PLUGINS=
-BINUTILS_GITURL=https://sourceware.org/git/binutils-gdb.git
 BINUTILS_VERSION=2.47
 BINUTILS_REVISION=$BINUTILS_VERSION
 CONFIG=""
@@ -28,149 +30,108 @@ WITH_ABI="--with-abi=m64"
 ORIG_VERSION="${VERSION}"
 VERSION=${VERSION#"assertions-"}
 
-if [[ "${VERSION}" == main-event-trunk ]]; then
-    VERSION=main-event-trunk-$(date +%Y%m%d)
-    URL=https://github.com/chardan/gcc-main-event.git
-    BRANCH=the-main-event
-    LANGUAGES=c,c++
+# Builds the head of a branch, so the date goes in the name. $1 = repository, $2 = branch, $3 = languages.
+buildBranch() {
+    VERSION+=-$(date +%Y%m%d)
+    URL=$1
+    BRANCH=$2
+    LANGUAGES=${3:-c,c++}
+}
+
+case "${VERSION}" in
+trunk)
+    buildBranch git://gcc.gnu.org/git/gcc.git master "${LANGUAGES},go,d,rust,m2,cobol,algol68"
+    ;;
+main-event-trunk)
+    buildBranch https://github.com/chardan/gcc-main-event.git the-main-event
     MULTILIB_ENABLED="--disable-multilib"
-elif echo "${VERSION}" | grep 'embed-trunk'; then
-    VERSION=embed-trunk-$(date +%Y%m%d)
-    URL=https://github.com/ThePhD/gcc.git
-    BRANCH=feature/embed
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'thephd.dev'; then
-    VERSION=thephd.dev-$(date +%Y%m%d)
-    URL=https://github.com/ThePhD/gcc.git
-    BRANCH=thephd.dev
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'lock3-contracts-trunk'; then
-    VERSION=lock3-contracts-trunk-$(date +%Y%m%d)
-    URL=https://github.com/lock3/gcc.git
-    BRANCH=contracts
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'lock3-contract-labels-trunk'; then
-    VERSION=lock3-contract-labels-trunk-$(date +%Y%m%d)
-    URL=https://github.com/lock3/gcc.git
-    BRANCH=contract-labels
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'contracts-nonattr'; then
-    VERSION=contracts-nonattr-trunk-$(date +%Y%m%d)
-    URL=https://github.com/villevoutilainen/gcc.git
-    BRANCH=contracts-nonattr
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'lambda-p2034'; then
-    VERSION=lambda-p2034-trunk-$(date +%Y%m%d)
-    URL=https://github.com/villevoutilainen/gcc.git
-    BRANCH=lambda-p2034
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'contracts-p4324'; then
-    VERSION=contracts-p4324-trunk-$(date +%Y%m%d)
-    URL=https://github.com/villevoutilainen/gcc.git
-    BRANCH=p4324
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'p1144-trunk'; then
-    VERSION=p1144-trunk-$(date +%Y%m%d)
-    URL=https://github.com/Quuxplusone/gcc.git
-    BRANCH=trivially-relocatable
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'cxx-modules-trunk'; then
-    VERSION=cxx-modules-trunk-$(date +%Y%m%d)
-    URL=git://gcc.gnu.org/git/gcc.git
-    BRANCH=devel/c++-modules
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'cxx-coroutines-trunk'; then
-    VERSION=cxx-coroutines-trunk-$(date +%Y%m%d)
-    URL=https://github.com/iains/gcc-cxx-coroutines
-    BRANCH=c++-coroutines
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'static-analysis-trunk'; then
-    VERSION=static-analysis-trunk-$(date +%Y%m%d)
-    URL=git://gcc.gnu.org/git/gcc.git
-    BRANCH=devel/analyzer
-    LANGUAGES=c,c++
+    ;;
+embed-trunk)
+    buildBranch https://github.com/ThePhD/gcc.git feature/embed
+    ;;
+thephd.dev)
+    buildBranch https://github.com/ThePhD/gcc.git thephd.dev
+    ;;
+lock3-contracts-trunk)
+    buildBranch https://github.com/lock3/gcc.git contracts
+    ;;
+lock3-contract-labels-trunk)
+    buildBranch https://github.com/lock3/gcc.git contract-labels
+    ;;
+contracts-nonattr | contracts-nonattr-trunk)
+    VERSION=contracts-nonattr-trunk
+    buildBranch https://github.com/villevoutilainen/gcc.git contracts-nonattr
+    ;;
+lambda-p2034 | lambda-p2034-trunk | contracts-lambda-p2034-trunk)
+    VERSION=lambda-p2034-trunk
+    buildBranch https://github.com/villevoutilainen/gcc.git lambda-p2034
+    ;;
+contracts-p4324 | contracts-p4324-trunk)
+    VERSION=contracts-p4324-trunk
+    buildBranch https://github.com/villevoutilainen/gcc.git p4324
+    ;;
+p1144-trunk)
+    buildBranch https://github.com/Quuxplusone/gcc.git trivially-relocatable
+    ;;
+cxx-modules-trunk)
+    buildBranch git://gcc.gnu.org/git/gcc.git devel/c++-modules
+    ;;
+cxx-coroutines-trunk)
+    buildBranch https://github.com/iains/gcc-cxx-coroutines c++-coroutines
+    ;;
+static-analysis-trunk)
+    buildBranch git://gcc.gnu.org/git/gcc.git devel/analyzer
     PLUGINS=analyzer
-elif echo "${VERSION}" | grep 'algol68-master'; then
-    VERSION=ga68-master-$(date +%Y%m%d)
-    URL=https://forge.sourceware.org/jemarch/a68-gcc.git
-    BRANCH=a68
+    ;;
+algol68-master)
+    VERSION=ga68-master
     # Only algol68, this is intentional.
-    LANGUAGES=algol68
-elif echo "${VERSION}" | grep 'gccrs-master'; then
-    VERSION=gccrs-master-$(date +%Y%m%d)
-    URL=https://github.com/Rust-GCC/gccrs.git
-    BRANCH=master
+    buildBranch https://forge.sourceware.org/jemarch/a68-gcc.git a68 algol68
+    ;;
+gccrs-master)
     # Only rust, this is intentional.
-    LANGUAGES=rust
+    buildBranch https://github.com/Rust-GCC/gccrs.git master rust
     # This is needed because we are using some unstable features only available from
     # nightly compiler... or using the RUSTC_BOOTSTRAP escape hatch.
     export RUSTC_BOOTSTRAP=1
-elif echo "${VERSION}" | grep 'contracts-base-trunk'; then
-    VERSION=contracts-base-trunk-$(date +%Y%m%d)
-    URL=https://github.com/iains/gcc-git.git
-    BRANCH="C++26-contracts-base"
-    LANGUAGES=c++
-elif echo "${VERSION}" | grep 'contracts-GNUext-trunk'; then
-    VERSION=contracts-GNUext-trunk-$(date +%Y%m%d)
-    URL=https://github.com/iains/gcc-git.git
-    BRANCH="C++26-contracts-GNU-extensions"
-    LANGUAGES=c++
-elif echo "${VERSION}" | grep 'trivial-relocation-trunk'; then
-    VERSION=trivial-relocation-trunk-$(date +%Y%m%d)
-    URL=https://github.com/iains/gcc-git.git
-    BRANCH="C++2z-trivial-relocation"
-    LANGUAGES=c++
-elif echo "${VERSION}" | grep 'notadragon-contracts-p3850'; then
-    VERSION=notadragon-contracts-p3850-$(date +%Y%m%d)
-    URL=https://github.com/notadragon/gnu_gcc.git
-    BRANCH=contracts-p3850
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'thomas-healy-trunk'; then
-    VERSION=thomas-healy-trunk-$(date +%Y%m%d)
-    URL=https://github.com/healytpk/gcc-thomas-healy.git
-    BRANCH=trunk
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'ilazaric-enclosing_cast'; then
-    VERSION=ilazaric-enclosing_cast-$(date +%Y%m%d)
-    URL=https://github.com/ilazaric/gcc.git
-    BRANCH=enclosing_cast
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'expr-reflect-trunk'; then
-    VERSION=expr-reflect-trunk-$(date +%Y%m%d)
-    URL=https://github.com/CppReflectionAD/gcc.git
-    BRANCH=p4395
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'p0917-trunk'; then
-    VERSION=p0917-trunk-$(date +%Y%m%d)
-    URL=https://github.com/mattkretz/gcc.git
-    BRANCH=P0917_overloadable_conditional_operator
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'p4307-p4345-trunk'; then
-    VERSION=p4307-p4345-trunk-$(date +%Y%m%d)
-    URL=https://github.com/steve-downey/gcc.git
-    BRANCH=backticks-and-uniops
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'dascandy-subsets-trunk'; then
-    VERSION=dascandy-subsets-trunk-$(date +%Y%m%d)
-    URL=https://github.com/dascandy/gcc.git
-    BRANCH=subsets-restructured
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'dascandy-p3267-trunk'; then
-    VERSION=dascandy-p3267-trunk-$(date +%Y%m%d)
-    URL=https://github.com/dascandy/gcc.git
-    BRANCH=contracts-postcheck-entry
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'diagnostic-annotations-trunk'; then
-    VERSION=diagnostic-annotations-trunk-$(date +%Y%m%d)
-    URL=https://github.com/mpusz/gcc.git
-    BRANCH=feature/diagnostic-annotations
-    LANGUAGES=c,c++
-elif echo "${VERSION}" | grep 'trunk'; then
-    URL=git://gcc.gnu.org/git/gcc.git
-    BRANCH=master
-    LANGUAGES="${LANGUAGES},go,d,rust,m2,cobol,algol68"
-    VERSION=trunk-$(date +%Y%m%d)
-elif echo "${VERSION}" | grep 'renovated'; then
+    ;;
+contracts-base-trunk)
+    buildBranch https://github.com/iains/gcc-git.git C++26-contracts-base c++
+    ;;
+contracts-GNUext-trunk)
+    buildBranch https://github.com/iains/gcc-git.git C++26-contracts-GNU-extensions c++
+    ;;
+trivial-relocation-trunk)
+    buildBranch https://github.com/iains/gcc-git.git C++2z-trivial-relocation c++
+    ;;
+notadragon-contracts-p3850)
+    buildBranch https://github.com/notadragon/gnu_gcc.git contracts-p3850
+    ;;
+thomas-healy-trunk)
+    buildBranch https://github.com/healytpk/gcc-thomas-healy.git trunk
+    ;;
+ilazaric-enclosing_cast)
+    buildBranch https://github.com/ilazaric/gcc.git enclosing_cast
+    ;;
+expr-reflect-trunk)
+    buildBranch https://github.com/CppReflectionAD/gcc.git p4395
+    ;;
+p0917-trunk)
+    buildBranch https://github.com/mattkretz/gcc.git P0917_overloadable_conditional_operator
+    ;;
+p4307-p4345-trunk)
+    buildBranch https://github.com/steve-downey/gcc.git backticks-and-uniops
+    ;;
+dascandy-subsets-trunk)
+    buildBranch https://github.com/dascandy/gcc.git subsets-restructured
+    ;;
+dascandy-p3267-trunk)
+    buildBranch https://github.com/dascandy/gcc.git contracts-postcheck-entry
+    ;;
+diagnostic-annotations-trunk)
+    buildBranch https://github.com/mpusz/gcc.git feature/diagnostic-annotations
+    ;;
+renovated-*)
     SUB_VERSION=$(echo "${VERSION}" | cut -d'-' -f2)
     URL="https://github.com/jwakely/gcc"
     BRANCH="renovated/gcc-${SUB_VERSION}"
@@ -188,7 +149,8 @@ elif echo "${VERSION}" | grep 'renovated'; then
     fi
 
     MAJOR="renovated-${MAJOR}"
-else
+    ;;
+*)
     MAJOR=$(echo "${VERSION}" | grep -oE '^[0-9]+')
     MAJOR_MINOR=$(echo "${VERSION}" | grep -oE '^[0-9]+\.[0-9]+')
     MINOR=$(echo "${MAJOR_MINOR}" | cut -d. -f2)
@@ -212,8 +174,8 @@ else
 
     # Languages introduced in 16
     if [[ "${MAJOR}" -ge 16 ]]; then LANGUAGES=${LANGUAGES},algol68; fi
-
-fi
+    ;;
+esac
 
 ## If version is prefixed by "assertions-", do the extra steps we want for the
 ## assertions- builds.
@@ -223,23 +185,7 @@ if [[ "${ORIG_VERSION}" == assertions-* ]]; then
 fi
 
 FULLNAME=gcc-${VERSION}
-OUTPUT=${ROOT}/${FULLNAME}.tar.xz
-S3OUTPUT=""
-if echo "$2" | grep s3://; then
-    S3OUTPUT=$2
-else
-    if [[ -d "${2}" ]]; then
-        OUTPUT=$2/${FULLNAME}.tar.xz
-    else
-        OUTPUT=${2-$OUTPUT}
-    fi
-fi
-
-BINUTILS_NEEDS_GMP=
-if [[ "${BINUTILS_VERSION}" == "trunk" ]]; then
-    BINUTILS_REVISION="$(git ls-remote --heads ${BINUTILS_GITURL} refs/heads/master | cut -f 1)"
-    BINUTILS_NEEDS_GMP=yes
-fi
+setOutput "$2"
 
 GCC_REVISION=$(git ls-remote --heads ${URL} "refs/heads/${BRANCH}" | cut -f 1)
 REVISION="gcc-${GCC_REVISION}-binutils-${BINUTILS_REVISION}"
@@ -277,29 +223,6 @@ else
 fi
 popd
 
-applyPatchesAndConfig() {
-    local PATCH_DIR=${ROOT}/patches/$1
-    local PATCH=""
-    if [[ -d ${PATCH_DIR} ]]; then
-        echo "Applying patches from ${PATCH_DIR}"
-        pushd "gcc-${VERSION}"
-        for PATCH in "${PATCH_DIR}"/*; do
-            patch -p1 <"${PATCH}"
-        done
-        popd
-    fi
-
-    local CONFIG_DIR=${ROOT}/config/$1
-    local CONFIG_FILE=""
-    if [[ -d ${CONFIG_DIR} ]]; then
-        echo "Applying config from ${CONFIG_DIR}"
-        for CONFIG_FILE in "${CONFIG_DIR}"/*; do
-            # shellcheck disable=SC1090
-            . "${CONFIG_FILE}"
-        done
-    fi
-}
-
 CONFIG+=" --build=x86_64-linux-gnu"
 CONFIG+=" --host=x86_64-linux-gnu"
 CONFIG+=" --target=x86_64-linux-gnu"
@@ -324,9 +247,9 @@ if [[ -n "${PLUGINS}" ]]; then
 fi
 
 # Only release and renovated builds set MAJOR and MAJOR_MINOR
-applyPatchesAndConfig "gcc${MAJOR}"
-applyPatchesAndConfig "gcc${MAJOR_MINOR}"
-applyPatchesAndConfig "gcc${PATCH_VERSION:-$VERSION}"
+applyPatchesAndConfig "gcc${MAJOR}" "${FULLNAME}"
+applyPatchesAndConfig "gcc${MAJOR_MINOR}" "${FULLNAME}"
+applyPatchesAndConfig "gcc${VERSION}" "${FULLNAME}"
 
 echo "Will configure with ${CONFIG}"
 
@@ -336,33 +259,16 @@ else
     BINUTILS_DIR=binutils-${BINUTILS_VERSION}
     rm -rf ${BINUTILS_DIR}
 
-    if [[ "${BINUTILS_VERSION}" == "trunk" ]]; then
-        git clone --depth=1 ${BINUTILS_GITURL} ${BINUTILS_DIR}
-    else
-        echo "Fetching binutils ${BINUTILS_VERSION}"
-        if [[ ! -e binutils-${BINUTILS_VERSION}.tar.bz2 ]]; then
-            curl -L -O https://sourceware.org/pub/binutils/releases/binutils-${BINUTILS_VERSION}.tar.bz2
-        fi
-        tar jxf binutils-${BINUTILS_VERSION}.tar.bz2
+    echo "Fetching binutils ${BINUTILS_VERSION}"
+    if [[ ! -e ${BINUTILS_DIR}.tar.bz2 ]]; then
+        curl -L -O https://sourceware.org/pub/binutils/releases/${BINUTILS_DIR}.tar.bz2
     fi
+    tar jxf ${BINUTILS_DIR}.tar.bz2
     mkdir ${BINUTILS_DIR}/objdir
     pushd ${BINUTILS_DIR}/objdir
 
-    EXTRA_CONFIG_ARGS=
-    GMP_DIR=../../gcc-${VERSION}/gmp
-    if [[ -n "${BINUTILS_NEEDS_GMP}" ]]; then
-        echo "Building GMP for binutils"
-        pushd "${GMP_DIR}"
-        # shellcheck disable=SC2086
-        ./configure --prefix="${STAGING_DIR}" ${CONFIG}
-        make -j"$(nproc)" install
-        make distclean
-        popd
-        EXTRA_CONFIG_ARGS=--with-gmp="${STAGING_DIR}"
-    fi
-
     # shellcheck disable=SC2086
-    ../configure --prefix="${STAGING_DIR}" ${CONFIG} ${EXTRA_CONFIG_ARGS}
+    ../configure --prefix="${STAGING_DIR}" ${CONFIG}
     make "-j$(nproc)"
     make ${INSTALL_TARGET}
     popd
@@ -376,11 +282,4 @@ make "-j$(nproc)"
 make ${INSTALL_TARGET}
 popd
 
-export XZ_DEFAULTS="-T 0"
-tar Jcf "${OUTPUT}" --transform "s,^./,./gcc-${VERSION}/," -C "${STAGING_DIR}" .
-
-if [[ -n "${S3OUTPUT}" ]]; then
-    aws s3 cp "${OUTPUT}" "${S3OUTPUT}"
-fi
-
-echo "ce-build-status:OK"
+packageOutput

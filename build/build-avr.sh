@@ -2,23 +2,16 @@
 
 set -ex
 
+# shellcheck source=build/common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
 VER_BINUTILS=2.32
 VER_LIBC=2.0.0
 VER_GCC=$1
 
 ROOT=$(pwd)
 FULLNAME=avr-gcc-${VER_GCC}
-OUTPUT=${ROOT}/${FULLNAME}.tar.xz
-S3OUTPUT=""
-if echo "$2" | grep s3://; then
-    S3OUTPUT=$2
-else
-    if [[ -d "${2}" ]]; then
-        OUTPUT=$2/${FULLNAME}.tar.xz
-    else
-        OUTPUT=${2-$OUTPUT}
-    fi
-fi
+setOutput "$2"
 echo "ce-build-output:${OUTPUT}"
 
 # Workaround for Ubuntu builds
@@ -84,11 +77,4 @@ make -j$(nproc)
 make ${INSTALL_TARGET}
 popd
 
-export XZ_DEFAULTS="-T 0"
-tar Jcf "${OUTPUT}" --transform "s,^./,./${FULLNAME}/," -C "${STAGING_DIR}" .
-
-if [[ -n "${S3OUTPUT}" ]]; then
-    aws s3 cp "${OUTPUT}" "${S3OUTPUT}"
-fi
-
-echo "ce-build-status:OK"
+packageOutput
