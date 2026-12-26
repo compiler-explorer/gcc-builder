@@ -2,25 +2,16 @@
 
 set -ex
 
+# shellcheck source=build/common.sh
+. "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+
 ROOT=$(pwd)
 VERSION=$1
-MAJOR=$(echo ${VERSION} | grep -oE '^[0-9]+')
-MAJOR_MINOR=$(echo ${VERSION} | grep -oE '^[0-9]+\.[0-9]+')
 URL=https://github.com/MaxKellermann/gcc.git
 BRANCH=ce-${VERSION}
 
 FULLNAME=gcc-ce-${VERSION}
-OUTPUT=${ROOT}/${FULLNAME}.tar.xz
-S3OUTPUT=""
-if echo "$2" | grep s3://; then
-    S3OUTPUT=$2
-else
-    if [[ -d "${2}" ]]; then
-        OUTPUT=$2/${FULLNAME}.tar.xz
-    else
-        OUTPUT=${2-$OUTPUT}
-    fi
-fi
+setOutput "$2"
 echo "ce-build-output:${OUTPUT}"
 
 # Workaround for Ubuntu builds
@@ -46,11 +37,4 @@ cp ${ROOT}/cegcc-build.sh ${SOURCE_DIR}/build.sh
 cd ${BUILD_DIR}
 bash ${SOURCE_DIR}/build.sh --prefix=${STAGING_DIR} -j $(nproc)
 
-export XZ_DEFAULTS="-T 0"
-tar Jcf "${OUTPUT}" --transform "s,^./,./${FULLNAME}/," -C "${STAGING_DIR}" .
-
-if [[ -n "${S3OUTPUT}" ]]; then
-    aws s3 cp "${OUTPUT}" "${S3OUTPUT}"
-fi
-
-echo "ce-build-status:OK"
+packageOutput
