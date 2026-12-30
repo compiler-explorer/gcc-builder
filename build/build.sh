@@ -26,19 +26,19 @@ BOOTSTRAP_CONFIG="--disable-bootstrap"
 INSTALL_TARGET=install-strip
 MULTILIB_ENABLED="--enable-multilib"
 WITH_ABI="--with-abi=m64"
-KEEP_LINE_NUMBERS=
+# The compilers that keep the line numbers for GCC's own backtraces, which make crash reports more useful.
+COMPILERS_WITH_LINE_NUMBERS=
 
 ORIG_VERSION="${VERSION}"
 VERSION=${VERSION#"assertions-"}
 
 # Builds the head of a branch, so the date goes in the name. $1 = repository, $2 = branch, $3 = languages.
-# These are the builds most likely to crash, so some of their compilers keep the line numbers for GCC's backtraces.
 buildBranch() {
     VERSION+=-$(date +%Y%m%d)
     URL=$1
     BRANCH=$2
     LANGUAGES=${3:-c,c++}
-    KEEP_LINE_NUMBERS=yes
+    COMPILERS_WITH_LINE_NUMBERS="cc1 cc1plus crab1 a681"
 }
 
 case "${VERSION}" in
@@ -172,6 +172,9 @@ renovated-*)
     # Languages introduced in 14
     if [[ "${MAJOR}" -ge 14 ]]; then LANGUAGES=${LANGUAGES},rust; fi
 
+    # GCC 14 is the oldest version that still gets new releases
+    if [[ "${MAJOR}" -ge 14 ]]; then COMPILERS_WITH_LINE_NUMBERS="cc1 cc1plus"; fi
+
     # Languages introduced in 15
     if [[ "${MAJOR}" -ge 15 ]]; then LANGUAGES=${LANGUAGES},cobol; fi
 
@@ -278,7 +281,7 @@ else
 fi
 
 COMPILER_FLAGS=()
-if [[ -n "${KEEP_LINE_NUMBERS}" ]]; then
+if [[ -n "${COMPILERS_WITH_LINE_NUMBERS}" ]]; then
     # Full debug information (-g) is about six times the size of -g1, which has all that a backtrace needs. The
     # libraries that GCC builds for users' programs keep their usual flags.
     COMPILER_FLAGS=(CFLAGS="-g1 -O2" CXXFLAGS="-g1 -O2" CFLAGS_FOR_TARGET="-g -O2" CXXFLAGS_FOR_TARGET="-g -O2")
@@ -290,10 +293,10 @@ pushd objdir
 "../gcc-${VERSION}/configure" --prefix="${STAGING_DIR}" ${CONFIG} "${COMPILER_FLAGS[@]}"
 make "-j$(nproc)"
 make ${INSTALL_TARGET}
-if [[ -n "${KEEP_LINE_NUMBERS}" ]]; then
-    # install-strip has just removed the line numbers, so copy the unstripped C, C++, Rust and Algol 68 compilers over the
-    # installed ones. Each adds about 90MB to the install, so the other languages stay stripped.
-    for COMPILER in cc1 cc1plus crab1 a681; do
+if [[ -n "${COMPILERS_WITH_LINE_NUMBERS}" ]]; then
+    # install-strip has just removed the line numbers, so copy the unstripped compilers over the installed ones. Each adds
+    # about 90MB to the install, so the other languages stay stripped.
+    for COMPILER in ${COMPILERS_WITH_LINE_NUMBERS}; do
         # Most branches build only some of the languages.
         if [[ -f gcc/${COMPILER} ]]; then
             cp "gcc/${COMPILER}" "$("${STAGING_DIR}/bin/gcc" -print-prog-name=${COMPILER})"
